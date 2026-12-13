@@ -93,7 +93,7 @@ public final class Json {
                 default -> {
                     // Escape control chars and the line separators that break JS/HTML embedding.
                     if (c < 0x20 || c == ' ' || c == ' ' || c == '<' || c == '>' || c == '&') {
-                        sb.append(String.format("\\u%04x", (int) c));
+                        sb.append(String.format(java.util.Locale.ROOT, "\\u%04x", (int) c));
                     } else {
                         sb.append(c);
                     }
@@ -223,25 +223,50 @@ public final class Json {
             }
         }
 
+        /** RFC 8259 grammar: -?(0|[1-9][0-9]*)(.[0-9]+)?([eE][+-]?[0-9]+)? ; must be finite. */
         Object number() {
             int start = pos;
-            if (peek() == '-') pos++;
-            boolean frac = false;
-            while (pos < s.length()) {
-                char c = s.charAt(pos);
-                if (c >= '0' && c <= '9') pos++;
-                else if (c == '.' || c == 'e' || c == 'E' || c == '+' || c == '-') {
-                    frac = true;
-                    pos++;
-                } else break;
+            if (pos < s.length() && s.charAt(pos) == '-') pos++;
+            if (pos >= s.length()) throw error("bad number");
+            if (s.charAt(pos) == '0') {
+                pos++;
+            } else if (s.charAt(pos) >= '1' && s.charAt(pos) <= '9') {
+                digits();
+            } else {
+                throw error("bad number");
+            }
+            boolean integral = true;
+            if (pos < s.length() && s.charAt(pos) == '.') {
+                pos++;
+                if (digits() == 0) throw error("digit expected after decimal point");
+                integral = false;
+            }
+            if (pos < s.length() && (s.charAt(pos) == 'e' || s.charAt(pos) == 'E')) {
+                pos++;
+                if (pos < s.length() && (s.charAt(pos) == '+' || s.charAt(pos) == '-')) pos++;
+                if (digits() == 0) throw error("digit expected in exponent");
+                integral = false;
             }
             String num = s.substring(start, pos);
-            try {
-                if (!frac) return Long.parseLong(num);
-                return Double.parseDouble(num);
-            } catch (NumberFormatException ex) {
-                throw error("bad number '" + num + "'");
+            if (integral) {
+                try {
+                    return Long.parseLong(num);
+                } catch (NumberFormatException ex) {
+                    // Too large for a long: fall through to double.
+                }
             }
+            double d = Double.parseDouble(num);
+            if (Double.isInfinite(d)) throw error("number out of range '" + num + "'");
+            return d;
+        }
+
+        private int digits() {
+            int n = 0;
+            while (pos < s.length() && s.charAt(pos) >= '0' && s.charAt(pos) <= '9') {
+                pos++;
+                n++;
+            }
+            return n;
         }
 
         char peek() {

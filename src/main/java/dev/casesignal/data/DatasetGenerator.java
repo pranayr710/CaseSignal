@@ -32,7 +32,7 @@ public final class DatasetGenerator {
 
     private DatasetGenerator(long seed) {
         rnd = new Random(seed);
-        for (int i = 1; i <= 200; i++) customers.add(String.format("CUST-%03d", i));
+        for (int i = 1; i <= 200; i++) customers.add(String.format(java.util.Locale.ROOT, "CUST-%03d", i));
         java.util.Collections.shuffle(customers, rnd);
     }
 
@@ -200,7 +200,7 @@ public final class DatasetGenerator {
         Map<String, String> labels = new LinkedHashMap<>();
         int n = 0;
         for (Draft d : sorted) {
-            String id = String.format("CS-%04d", ++n);
+            String id = String.format(java.util.Locale.ROOT, "CS-%04d", ++n);
             cases.add(new SupportCase(id, d.customer, d.product, d.errorCode, d.provider, d.subject, d.description,
                     d.at, d.channel));
             labels.put(id, d.label);

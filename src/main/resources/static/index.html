@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CaseSignal console</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body class="viz-root">
+  <header class="top">
+    <div>
+      <h1>CaseSignal</h1>
+      <p class="sub">Shared-incident detection for support cases. Links are suggestions until an agent confirms them.</p>
+    </div>
+    <div class="controls">
+      <label>Agent <input id="agent" value="demo-agent" maxlength="100" autocomplete="off"></label>
+      <button id="replay" class="primary">Replay 100 cases</button>
+      <span id="health" class="muted" aria-live="polite"></span>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
+
+  <main>
+    <section class="card" aria-labelledby="tl-h">
+      <div class="card-head">
+        <h2 id="tl-h">Case timeline <span class="muted">(5-minute buckets)</span></h2>
+        <button id="tl-toggle" class="link">Show as table</button>
+      </div>
+      <div id="legend" class="legend"></div>
+      <div id="timeline" class="timeline"></div>
+      <div id="tl-table" class="table-wrap" hidden></div>
+      <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+    </section>
+
+    <div class="grid">
+      <section class="card" aria-labelledby="inc-h">
+        <h2 id="inc-h">Proposed incidents</h2>
+        <div id="incidents"><p class="muted">No incidents yet. Replay the dataset to start.</p></div>
+      </section>
+
+      <section class="card" aria-labelledby="fu-h">
+        <h2 id="fu-h">Customers awaiting follow-up</h2>
+        <div id="followups"><p class="muted">Follow-ups appear when an incident with confirmed links is resolved.</p></div>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="det-h">
+      <h2 id="det-h">Incident detail</h2>
+      <div id="detail"><p class="muted">Select an incident to see each suggested case and why it was suggested.</p></div>
+    </section>
+
+    <section class="card" aria-labelledby="ev-h">
+      <h2 id="ev-h">Detector comparison <span class="muted">(bundled labelled dataset)</span></h2>
+      <div id="evaluation"></div>
+    </section>
+  </main>
+</body>
+</html>
