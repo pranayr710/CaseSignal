@@ -57,8 +57,8 @@ h2 { margin: 0 0 12px; font-size: 16px; }
   background: var(--surface-1); color: var(--text-primary); width: 140px;
 }
 
-main { padding: 16px 24px 48px; display: flex; flex-direction: column; gap: 16px; max-width: 1400px; margin: 0 auto; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+main { min-width: 0; padding: 16px 24px 48px; display: flex; flex-direction: column; gap: 16px; max-width: 1400px; margin: 0 auto; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 16px; }
 .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; position: relative; }
 .card-head { display: flex; justify-content: space-between; align-items: baseline; }
 
@@ -127,6 +127,17 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .reasons b { color: var(--text-primary); font-weight: 600; }
 .actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .detail-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; }
-.callouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 12px 0; }
+.callouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; margin: 12px 0; }
 .callout { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; }
 .callout h3 { margin: 0 0 4px; font-size: 13px; }
+
+.card, .grid > * { min-width: 0; }
+.incident, .callout, td { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .top { padding: 12px; }
+  main { padding: 12px 12px 32px; }
+  .banner { margin: 12px 12px 0; }
+  .card { padding: 12px; }
+  .controls input { width: 120px; }
+  .legend { gap: 8px; }
+}

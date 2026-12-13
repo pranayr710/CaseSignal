@@ -84,7 +84,11 @@ public final class CaseSignalEngine {
         Incident inc = incident(incidentId);
         CaseLink link = inc.links.get(caseId);
         if (link == null) throw EngineException.notFound("link " + incidentId + "/" + caseId);
-        if (link.status == decision) return link;
+        if (link.status == decision) {
+            // A retried late confirmation repairs a follow-up a crash may have interrupted (idempotent).
+            if (decision == CaseLink.Status.CONFIRMED && inc.status == Incident.Status.RESOLVED) ensureFollowUp(inc, link);
+            return link;
+        }
         if (link.status != CaseLink.Status.SUGGESTED) {
             throw EngineException.conflict("case " + caseId + " was already " + link.status + " by " + link.decidedBy);
         }
@@ -171,12 +175,12 @@ public final class CaseSignalEngine {
 
     /** Returns {newIncidents, newSuggestions}. */
     private int[] detect() {
-        // Cases already linked to a resolved incident stay with it; a new burst opens a new incident.
+        // Every case reviewed under (or suggested for) a resolved incident is settled: confirmed ones
+        // stay with it, rejected ones stay individual work and must not seed a new incident on
+        // replay. Only genuinely new cases can form a new burst.
         java.util.Set<String> settled = new java.util.HashSet<>();
         for (Incident inc : incidents.values()) {
-            if (inc.status != Incident.Status.RESOLVED) continue;
-            inc.links.values().stream().filter(l -> l.status != CaseLink.Status.REJECTED)
-                    .forEach(l -> settled.add(l.caseId));
+            if (inc.status == Incident.Status.RESOLVED) settled.addAll(inc.links.keySet());
         }
         List<SupportCase> input = cases.values().stream().filter(c -> !settled.contains(c.caseId())).toList();
         int newIncidents = 0, newSuggestions = 0;
