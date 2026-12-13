@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <classAccesses><apexClass>CaseSignalController</apexClass><enabled>true</enabled></classAccesses>
+    <customPermissions><enabled>true</enabled><name>CaseSignal_Operator</name></customPermissions>
+    <description>Development console access; existing Case sharing and permissions still apply.</description>
+    <fieldPermissions><editable>true</editable><field>Case.CaseSignal_Product__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Case.CaseSignal_Error_Code__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Case.CaseSignal_Provider__c</field><readable>true</readable></fieldPermissions>
+    <label>CaseSignal Operator</label>
+    <objectPermissions><allowCreate>false</allowCreate><allowDelete>false</allowDelete><allowEdit>false</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Case</object><viewAllRecords>false</viewAllRecords></objectPermissions>
+</PermissionSet>
+

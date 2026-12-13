@@ -1,0 +1,68 @@
+<template>
+    <lightning-card title="CaseSignal · Incident workspace" icon-name="utility:signal">
+        <div slot="actions">
+            <lightning-button label="Refresh" onclick={refresh} disabled={busy}></lightning-button>
+        </div>
+        <div class="workspace">
+            <template lwc:if={busy}><lightning-spinner alternative-text="Loading CaseSignal" size="small"></lightning-spinner></template>
+            <template lwc:if={error}><div class="error" role="alert">{error}</div></template>
+            <template lwc:if={notice}><p class="notice" role="status">{notice}</p></template>
+            <p class="intro">Spot shared failures. Review the evidence. Close the customer loop.</p>
+            <template lwc:if={canIngest}>
+                <lightning-button label="Submit this Case for detection" onclick={ingestCurrentCase} disabled={busy}></lightning-button>
+                <p class="hint">Uses the CaseSignal product and error fields. Submit development data only.</p>
+            </template>
+            <h2>Case arrival timeline <span>5-minute buckets</span></h2>
+            <div class="timeline" aria-label="Case arrivals by event time">
+                <template for:each={buckets} for:item="bucket">
+                    <div key={bucket.start} class="bucket" title={bucket.label}>
+                        <span class="count">{bucket.total}</span><div class="bar" style={bucket.barStyle}></div><small>{bucket.time}</small>
+                    </div>
+                </template>
+            </div>
+            <div class="columns">
+                <section>
+                    <h2>Proposed incidents</h2>
+                    <template lwc:if={hasIncidents}>
+                        <template for:each={incidents} for:item="item">
+                            <button key={item.incidentId} class="incident" data-id={item.incidentId} onclick={openIncident} disabled={busy}>
+                                <strong>{item.title}</strong><span>{item.status} · {item.suggested} suggested · {item.confirmed} confirmed</span>
+                            </button>
+                        </template>
+                    </template>
+                    <template lwc:else><p class="empty">No shared incident proposed yet. Submit related development Cases to begin.</p></template>
+                </section>
+                <section>
+                    <template lwc:if={selected}>
+                        <h2>{selected.title}</h2>
+                        <p>{selected.status} · {selected.product} · {selected.errorCode}</p>
+                        <p class="hint">Suggestions require your review. Rejected cases remain individual work.</p>
+                        <template for:each={selected.links} for:item="link">
+                            <article key={link.caseId} class="evidence">
+                                <strong>{link.caseId}</strong><span class="status">{link.status}</span>
+                                <p>{link.evidence}</p>
+                                <template lwc:if={link.pending}>
+                                    <lightning-button label="Confirm link" data-id={link.caseId} onclick={confirmLink} disabled={busy}></lightning-button>
+                                    <lightning-button label="Keep individual" data-id={link.caseId} onclick={rejectLink} disabled={busy}></lightning-button>
+                                </template>
+                            </article>
+                        </template>
+                        <lightning-button variant="brand" label="Resolve incident" onclick={resolveIncident} disabled={isResolved}></lightning-button>
+                    </template>
+                    <template lwc:else><p class="empty">Open an incident to inspect its supporting cases and evidence.</p></template>
+                </section>
+            </div>
+            <h2>Customers awaiting a response</h2>
+            <p class="hint">One follow-up per confirmed customer per incident. Record completion after contacting the customer.</p>
+            <template lwc:if={hasFollowUps}>
+                <template for:each={followUps} for:item="task">
+                    <div key={task.followUpId} class="followup">
+                        <span><strong>{task.customerId}</strong> · {task.incidentId}</span>
+                        <lightning-button label="Mark contacted" data-id={task.followUpId} onclick={completeFollowUp} disabled={busy}></lightning-button>
+                    </div>
+                </template>
+            </template>
+            <template lwc:else><p class="empty">No outstanding customer responses.</p></template>
+        </div>
+    </lightning-card>
+</template>
