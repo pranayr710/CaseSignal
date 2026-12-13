@@ -1,0 +1,7 @@
+target/
+var/
+*.class
+.idea/
+*.iml
+.vscode/
+COORDINATION.md
