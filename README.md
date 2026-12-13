@@ -22,7 +22,7 @@ java -jar target/casesignal.jar evaluate
 java -jar target/casesignal.jar replay-check
 ```
 
-The replay command verifies unchanged persisted counts after restart. Automated workflow tests additionally verify customer deduplication, decisions and completed follow-ups.
+The replay command verifies unchanged persisted counts after restart. The **56 automated Java tests** also verify customer deduplication, decisions, completed follow-ups and interrupted-command recovery. See the [verification record](docs/verification.md).
 
 ## What makes the workflow useful
 

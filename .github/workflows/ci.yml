@@ -8,7 +8,11 @@ jobs:
   verify:
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            separator: ':'
+          - os: windows-latest
+            separator: ';'
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -19,6 +23,10 @@ jobs:
           cache: maven
       - name: Test and package
         run: mvn --batch-mode --no-transfer-progress verify
+      - name: Reproduce evaluation report
+        run: java -cp "target/classes${{ matrix.separator }}target/test-classes" dev.casesignal.robustness.EvaluationSweep eval/sensitivity.csv
+      - name: Check evaluation is current
+        run: git diff --exit-code --ignore-space-at-eol -- eval/sensitivity.csv
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
