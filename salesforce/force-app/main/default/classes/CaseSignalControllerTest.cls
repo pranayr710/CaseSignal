@@ -11,14 +11,23 @@ private class CaseSignalControllerTest {
             return response;
         }
     }
-    private static void permitOperator() {
+    @TestSetup static void createOperator() {
+        User operator = new User(Alias = 'csagent', LastName = 'CaseSignalTestOperator',
+            Email = 'casesignal-test@example.invalid', EmailEncodingKey = 'UTF-8',
+            LanguageLocaleKey = 'en_US', LocaleSidKey = 'en_US', TimeZoneSidKey = 'Asia/Kolkata',
+            ProfileId = UserInfo.getProfileId(),
+            Username = 'casesignal.' + UserInfo.getOrganizationId() + '.' + DateTime.now().getTime() + '@example.invalid');
+        insert operator;
         PermissionSet permission = [SELECT Id FROM PermissionSet WHERE Name = 'CaseSignal_Operator' LIMIT 1];
-        insert new PermissionSetAssignment(AssigneeId = UserInfo.getUserId(), PermissionSetId = permission.Id);
+        insert new PermissionSetAssignment(AssigneeId = operator.Id, PermissionSetId = permission.Id);
+    }
+    private static User operator() {
+        return [SELECT Id FROM User WHERE LastName = 'CaseSignalTestOperator'
+            AND Email = 'casesignal-test@example.invalid' ORDER BY CreatedDate DESC LIMIT 1];
     }
     @IsTest static void readsAndActionsUseNamedCredential() {
-        permitOperator();
         Test.setMock(HttpCalloutMock.class, new MockService(200));
-        System.runAs(new User(Id = UserInfo.getUserId())) {
+        System.runAs(operator()) {
             Test.startTest();
             System.assert(CaseSignalController.dashboard().contains('incidents'));
             System.assert(CaseSignalController.incident('INC-1').contains('RESOLVED'));
@@ -28,23 +37,22 @@ private class CaseSignalControllerTest {
         }
     }
     @IsTest static void rejectsTraversalBeforeCallout() {
-        permitOperator();
-        System.runAs(new User(Id = UserInfo.getUserId())) {
+        System.runAs(operator()) {
             try { CaseSignalController.incident('../cases'); System.assert(false, 'Expected validation'); }
             catch (AuraHandledException ex) { System.assert(ex.getMessage().contains('Invalid')); }
         }
     }
     @IsTest static void reportsServiceFailure() {
-        permitOperator();
         Test.setMock(HttpCalloutMock.class, new MockService(503));
-        System.runAs(new User(Id = UserInfo.getUserId())) {
+        System.runAs(operator()) {
+            Test.startTest();
             try { CaseSignalController.dashboard(); System.assert(false, 'Expected service failure'); }
-            catch (AuraHandledException ex) { System.assert(ex.getMessage().contains('503')); }
+            catch (AuraHandledException ex) { System.assert(ex.getMessage().contains('503'), 'Unexpected error: ' + ex.getMessage()); }
+            Test.stopTest();
         }
     }
     @IsTest static void ingestionUsesRealCaseIdentity() {
-        permitOperator();
-        System.runAs(new User(Id = UserInfo.getUserId())) {
+        System.runAs(operator()) {
             Case record = new Case(Subject = 'Checkout failure', Status = 'New', Origin = 'Web',
                 CaseSignal_Product__c = 'Checkout', CaseSignal_Error_Code__c = 'PAY-503');
             insert record;

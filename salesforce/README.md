@@ -1,6 +1,6 @@
 # Salesforce development adapter
 
-This source package adds an Apex bridge, a Lightning console, three Case metadata fields, an operator permission, and mocked Apex tests. The Java service remains the incident system of record. This adapter does not create Salesforce Incident records, Salesforce Tasks, outbound customer messages, or automatically close Cases. Deployment and Apex tests have not yet been verified in a Salesforce org.
+This source package adds an Apex bridge, a Lightning console, three Case metadata fields, an operator permission, and mocked Apex tests. The Java service remains the incident system of record. This adapter does not create Salesforce Incident records, Salesforce Tasks, outbound customer messages, or automatically close Cases. A deployment dry run passed in a free Developer Edition org on 14 December 2026: 8 components compiled and all 4 Apex tests passed. No metadata was installed; live connectivity remains a separate setup step.
 
 ## Free development setup
 
@@ -29,4 +29,4 @@ Every exposed Apex method requires the operator custom permission. Case reads an
 
 Incident and follow-up reads are service-wide for operators. The service is a single-workspace development demo, not a tenant-aware production CRM integration. Record-level visibility must be propagated to the service or filtered before any multi-user production rollout. Case updates are treated as conflicting replays rather than revisions; edit/retry semantics need a versioned intake contract in production.
 
-The included Apex tests mock Named Credential callouts. They must be run in the selected development org to establish compilation, permissions behaviour and deployment coverage. The local Java test suite does not validate Apex or LWC compilation.
+The included Apex tests mock Named Credential callouts. Run them again in your selected org before installation. The verified dry run establishes compilation and the tested permission/callout paths; it does not establish actual network connectivity or production multi-user visibility. The local Java test suite does not validate Apex or LWC compilation.

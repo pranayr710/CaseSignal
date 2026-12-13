@@ -16,10 +16,10 @@ Verified on Windows with Java 17 on 14 December 2026. CI separately runs the Jav
 | CLI replay after restart | First replay: 100 new Cases, 1 incident, 29 suggestions. Second: 100 duplicates, no new Cases/incidents/suggestions/follow-ups |
 | Browser workflow | Replay -> reject 1 -> confirm 28 -> resolve -> 25 customer follow-ups -> complete 1 -> 24 outstanding -> replay creates nothing |
 | Evaluation | 180 measurements: 20 seeds × 3 thresholds × 3 strategies; explicit global confusion counts in `eval/sensitivity.csv` |
-| Salesforce source | All metadata XML parses; Salesforce CLI converts the source package to Metadata API format |
+| Salesforce source | XML/source conversion passed; Developer Edition deployment dry run succeeded: 8 components compiled and all 4 Apex tests passed, with mocked Named Credential callouts |
 
 ## What remains unverified
 
-Salesforce deployment, Apex test execution, LWC compilation in an org, external Named Credential connectivity and production multi-user visibility are not established by local Java tests. Use a selected development org and follow the adapter README before claiming a live integration.
+The successful Salesforce dry run validates Apex/LWC compilation and mocked Apex tests, without installing metadata. Actual installation, external Named Credential connectivity and production multi-user visibility remain separate steps. Follow the adapter README before claiming a live integration.
 
 The synthetic dataset uses one template family. The report does not establish performance on production Cases. Heavy out-of-order ingestion can split clusters whose proposals were already persisted; there is no merge/revision workflow. Persistence is designed for a small local demo and recovers interrupted commands when those commands are retried; it is not a transactional database or a distributed exactly-once guarantee.

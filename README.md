@@ -88,6 +88,6 @@ Use `:` instead of `;` for the classpath separator on Linux/macOS.
 
 This is a local, single-workspace portfolio demo. Its unauthenticated HTTP server binds to loopback by default. Production deployment needs authentication, tenant and record visibility boundaries, a transactional datastore, input revision/late-arrival policies, operational monitoring and real held-out evaluation.
 
-The Salesforce source has local XML and source-format validation. Org deployment, Apex execution and native LWC compilation require a selected free Developer Edition org and are not established by Java CI. No customer messages are sent automatically.
+The Salesforce package passed a deployment dry run in a free Developer Edition org: **8 components compiled and 4 Apex tests passed**. This validates Apex and LWC compilation with mocked callouts. The package is not installed and live Java connectivity still needs an authenticated HTTPS endpoint and a Named Credential. No customer messages are sent automatically.
 
 Read the [design review](docs/design-review.md) for decisions and limits, or use the [five-minute walkthrough](docs/demo-guide.md) to present the project.
