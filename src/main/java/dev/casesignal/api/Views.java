@@ -28,6 +28,9 @@ public final class Views {
         m.put("errorCode", i.errorCode);
         m.put("provider", i.provider);
         m.put("status", i.status.name());
+        m.put("mergedInto", i.mergedInto);
+        m.put("mergedBy", i.mergedBy);
+        m.put("mergedAt", i.mergedAt == null ? null : i.mergedAt.toString());
         m.put("firstSeen", i.firstSeen.toString());
         m.put("lastSeen", i.lastSeen.toString());
         m.put("detectedAt", i.detectedAt.toString());
@@ -46,6 +49,7 @@ public final class Views {
         List<String> individual = new ArrayList<>();
         for (CaseLink l : i.links.values()) {
             Map<String, Object> lm = link(l);
+            lm.put("revision",engine.revision(l.caseId));
             engine.findCase(l.caseId).ifPresent(c -> lm.put("case", c.toJson()));
             links.add(lm);
             if (l.status == CaseLink.Status.SUGGESTED) pending.add(l.caseId);
@@ -69,6 +73,10 @@ public final class Views {
         m.put("decidedBy", l.decidedBy);
         m.put("decidedAt", l.decidedAt == null ? null : l.decidedAt.toString());
         m.put("note", l.note);
+        m.put("needsReview",l.needsReview);
+        m.put("reviewReason",l.reviewReason);
+        m.put("unlinked",l.unlinked);
+        m.put("mergedFrom",l.mergedFrom);
         return m;
     }
 
@@ -94,6 +102,9 @@ public final class Views {
         out.put("buckets", buckets);
         if (cases.isEmpty()) return out;
         long size = Duration.ofMinutes(bucketMinutes).toSeconds();
+        long span = Math.max(0,cases.get(cases.size()-1).createdAt().getEpochSecond() - cases.get(0).createdAt().getEpochSecond());
+        if (span / size > 1000) size = ((span / 1000 + 59) / 60) * 60;
+        out.put("bucketMinutes",size / 60);
         long first = Math.floorDiv(cases.get(0).createdAt().getEpochSecond(), size) * size;
         long last = cases.get(cases.size() - 1).createdAt().getEpochSecond();
         TreeMap<Long, List<SupportCase>> byBucket = new TreeMap<>();

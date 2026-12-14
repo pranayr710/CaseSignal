@@ -194,6 +194,10 @@ public final class CaseSignalEngine {
      */
     public synchronized CaseLink decide(String incidentId, String caseId, CaseLink.Status decision, String agent,
                                         String note) {
+        return decide(incidentId,caseId,decision,agent,note,null);
+    }
+
+    public synchronized CaseLink decide(String incidentId,String caseId,CaseLink.Status decision,String agent,String note,Integer expectedRevision) {
         if (decision != CaseLink.Status.CONFIRMED && decision != CaseLink.Status.REJECTED) {
             throw EngineException.badRequest("decision must be CONFIRMED or REJECTED");
         }
@@ -201,6 +205,7 @@ public final class CaseSignalEngine {
         note(note);
         return command(() -> {
             Incident inc = commandable(incidentId);
+            if(expectedRevision!=null && expectedRevision!=revisionOf(caseId))throw EngineException.conflict("Case evidence changed; refresh and review the current revision");
             CaseLink link = inc.links.get(caseId);
             if (link == null) throw EngineException.notFound("link " + incidentId + "/" + caseId);
             if (link.status == CaseLink.Status.WITHDRAWN) {
