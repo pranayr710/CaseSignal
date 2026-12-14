@@ -32,7 +32,7 @@ jobs:
         run: diff -w src/main/resources/evaluation/holdout.json target/holdout.json
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results-${{ matrix.os }}
           path: target/surefire-reports/
@@ -71,7 +71,7 @@ jobs:
             sleep 1
           done
           npm run test:browser
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: browser-evidence
@@ -122,7 +122,7 @@ jobs:
           java-version: "17"
           cache: maven
       - run: mvn --batch-mode --no-transfer-progress -Dtest=JdbcEventStoreTest,PostgresAuthTest test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: postgres-results
