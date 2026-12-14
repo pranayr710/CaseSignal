@@ -1,0 +1,16 @@
+groups:
+  - name: casesignal
+    rules:
+      - alert: CaseSignalUnavailable
+        expr: up{job="casesignal"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: CaseSignal cannot be scraped
+          description: Check readiness, TLS, database connectivity and metrics key expiry.
+      - alert: CaseSignalErrors
+        expr: sum(rate(casesignal_http_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(casesignal_http_requests_total[5m])), 0.001) > 0.05
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: More than five percent of requests are failing

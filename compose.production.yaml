@@ -1,0 +1,86 @@
+# Standalone deployment: docker compose -f compose.production.yaml ...
+services:
+  database:
+    image: postgres:17-alpine
+    networks: [backend]
+    environment:
+      POSTGRES_DB: casesignal
+      POSTGRES_USER: casesignal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a unique password in .env}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U casesignal -d casesignal"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+  app:
+    build: .
+    command:
+      [
+        serve,
+        --host,
+        0.0.0.0,
+        --port,
+        "8080",
+        --data,
+        /app/var,
+        --production,
+        "true",
+      ]
+    environment:
+      CASESIGNAL_DB_URL: jdbc:postgresql://database:5432/casesignal
+      CASESIGNAL_DB_USER: casesignal
+      CASESIGNAL_DB_PASSWORD: ${POSTGRES_PASSWORD:?Set a unique password in .env}
+      CASESIGNAL_ALLOWED_ORIGINS: https://${PUBLIC_HOST:?Set the public hostname}
+      CASESIGNAL_PRODUCTION: "true"
+      CASESIGNAL_SECURE_COOKIES: "true"
+      CASESIGNAL_TRUSTED_PROXIES: 172.31.87.10
+    networks: [backend, frontend]
+    depends_on:
+      database:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp]
+    volumes: [workspace:/app/var]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test:
+        [
+          CMD-SHELL,
+          'curl --fail --silent -H "Host: ${PUBLIC_HOST}" http://127.0.0.1:8080/ready',
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?Set the public hostname}
+      TLS_EMAIL: ${TLS_EMAIL:?Set the certificate contact email}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - proxy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      frontend:
+        ipv4_address: 172.31.87.10
+  # Database and application have a separate network; only the proxy publishes ports.
+networks:
+  backend:
+  frontend:
+    ipam:
+      config:
+        - subnet: 172.31.87.0/24
+volumes:
+  database:
+  workspace:
+  certificates:
+  proxy-config:

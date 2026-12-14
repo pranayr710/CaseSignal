@@ -1,5 +1,7 @@
 # CaseSignal design review
 
+Updated 15 December 2026. The design controls below are now implemented: authenticated tenant/role boundaries, transactional SQLite/PostgreSQL event storage, revisions, review flags, late-arrival reconciliation, compatible merging, audit queries, monitoring and encrypted recovery. The [verification record](verification.md) separates tested paths from deployment acceptance work. The numbered design discussion is rationale, not an outstanding implementation checklist.
+
 ## Verdict
 
 Build it. The core problem is concrete, the workflow is easy to demonstrate, and the difficult parts are useful engineering work: false positives, event-time detection, human approval, and durable idempotency. Java is suitable for the service. Salesforce still requires Apex and Lightning Web Components for a native console; an all-Java console is a standalone alternative, not a native Salesforce implementation.
@@ -15,7 +17,7 @@ The first release needs one coherent local demo before adding Dialogflow, genera
 | Scenario | Required evidence |
 | --- | --- |
 | Replay 100 labelled cases | Timeline shows event-time arrival and the outage burst; unrelated cases remain visible |
-| Propose an incident | At least three distinct cases in a bounded time window; evidence includes product, provider, error code and temporal proximity |
+| Propose an incident | Five distinct reports by default in a bounded time window; evidence includes product, provider, error family and temporal proximity |
 | Review a suggestion | Each case has explicit matching evidence; the operator can confirm or reject it |
 | Resolve | Only confirmed customers receive pending follow-up work; suggestions alone produce no tasks |
 | Repeat input | Stable case/event identity prevents additional links or tasks |

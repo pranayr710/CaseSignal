@@ -1,25 +1,41 @@
 # Verification record
 
-Verified on Windows with Java 17 on 14 December 2026. CI separately runs the Java suite on Windows and Linux.
+Validation date: **15 December 2026**, Windows, JDK 17, isolated PostgreSQL 17. Automated checks complement code review; they do not establish unrestricted production readiness.
 
-| Check | Evidence |
+| Check | Executed evidence |
 | --- | --- |
-| Package and Java tests | `mvnw.cmd verify`: 56 tests, 0 failures, 0 errors, 0 skipped |
-| Detector boundaries | Separate providers and delimiter-containing fields, bounded spans, explicit decline/product exclusions, deterministic ordering, finite thresholds and scores |
-| Input validation | Strict JSON numbers, nesting limits, Arabic-locale-independent fixture identities |
-| Interrupted ingestion | A log cut after persisted Cases is repaired by retrying intake |
-| Interrupted resolution | A log cut after resolution is repaired by retrying resolution |
-| Interrupted late confirmation | A log cut after a late decision is repaired by retrying that decision |
-| Rejected-case replay | Rejected Cases do not open another incident after resolution and replay |
-| Completed response persistence | Customer task completion survives process restart and repeated input/actions |
-| Corrupt event log | A newline-terminated corrupt record fails without silently deleting data; failed opens release their locks |
-| CLI replay after restart | First replay: 100 new Cases, 1 incident, 29 suggestions. Second: 100 duplicates, no new Cases/incidents/suggestions/follow-ups |
-| Browser workflow | Replay -> reject 1 -> confirm 28 -> resolve -> 25 customer follow-ups -> complete 1 -> 24 outstanding -> replay creates nothing |
-| Evaluation | 180 measurements: 20 seeds × 3 thresholds × 3 strategies; explicit global confusion counts in `eval/sensitivity.csv` |
-| Salesforce source | XML/source conversion passed; Developer Edition deployment dry run succeeded: 8 components compiled and all 4 Apex tests passed, with mocked Named Credential callouts |
+| Java suite | 130 tests across workflow, storage, security, API, recovery and evaluation; final run includes PostgreSQL checks |
+| Tenant isolation | Distinct credentials cannot choose another tenant through headers, IDs, revisions or decisions |
+| Transaction boundaries | Injected event-store failures roll back commands and in-memory state; incomplete JSONL transactions are discarded |
+| Concurrent storage | Four independent engines ingest against one SQLite store without lost or duplicate events; PostgreSQL rollback, tenant isolation and writer checks |
+| Identity security | Persisted lockout and expiry, stale-login races, shared password-failure counters, credential revocation, last-admin guard and bounded session counts |
+| Proxy and HTTP policy | Trusted proxy literal validation, forged forwarded addresses ignored, right-most trusted address, CSRF, origins, Host validation and role boundaries |
+| Session concurrency | 32 parallel session touches over five rounds across two identity-store instances |
+| Reviewed evidence | Revisions withdraw obsolete pending links or flag reviewed links; stale revision confirmation returns 409; flagged evidence blocks resolution |
+| Late arrivals and merging | Reverse-order intake reconciles undecided incidents; incompatible merges are refused and reviewed decisions retain provenance |
+| Recovery | Encrypted SQLite backup restores 100 Cases; wrong keys, tampering and overwrite attempts are rejected; historical users disabled and sessions/keys revoked before publication; offline administrator recovery tested |
+| Holdout evaluation | 117 separate Cases, five incidents, 66 unrelated reports; fixed detector settings; per-incident, overall and pairwise counts and latency; deterministic report round-trip and hand-computed scoring tests |
+| Development sensitivity | 180 deterministic measurements, regenerated from the committed counting rules |
+| Browser workflow | Authenticated replay, confirmation, revision, resolution gate, acknowledgement, bulk confirmation, resolution, customer completion and unchanged counts after replay |
+| Access-management UI | Create a Viewer, issue a service key, show the raw key once and remove it from the workspace after dismissal |
+| Responsive and accessibility | Chrome at 1440×1000 and 390×844; no horizontal page overflow; zero automated WCAG A/AA violations on the scanned overview states; no page runtime errors during navigation |
+| Salesforce | Eight components installed in a free Developer Edition org; five Apex tests passed with mocked Named Credential callouts, including user-mode evidence filtering, real Case identity, revisions and delegated actor headers |
+| Deployment definitions | Both development and production compose files pass `docker compose config --quiet`; production exposes only the TLS proxy |
 
-## What remains unverified
+## Reproduction
 
-The successful Salesforce dry run validates Apex/LWC compilation and mocked Apex tests, without installing metadata. Actual installation, external Named Credential connectivity and production multi-user visibility remain separate steps. Follow the adapter README before claiming a live integration.
+Run `./mvnw verify` (`.\mvnw.cmd verify` on Windows). Database checks are intentionally gated: supply `CASESIGNAL_TEST_JDBC_URL`, `CASESIGNAL_TEST_DB_USER` and `CASESIGNAL_TEST_DB_PASSWORD` for a **disposable test database**. Without them, two PostgreSQL checks are skipped and should not be reported as having run. CI has a separate PostgreSQL 17 service job.
 
-The synthetic dataset uses one template family. The report does not establish performance on production Cases. Heavy out-of-order ingestion can split clusters whose proposals were already persisted; there is no merge/revision workflow. Persistence is designed for a small local demo and recovers interrupted commands when those commands are retried; it is not a transactional database or a distributed exactly-once guarantee.
+`npm ci` installs test tooling only; the runtime console has no npm dependency. Start a fresh authenticated local workspace with replay enabled, then run `npm run test:browser`. Set `CASESIGNAL_BROWSER_URL` and `CASESIGNAL_BROWSER_PASSWORD` to match it. Local checks use installed Chrome; CI installs Chromium. The browser test writes screenshots, accessibility results and a bounded read-only load probe under `target/browser-evidence`. Its fixture password is for disposable synthetic tests only.
+
+CI verifies Java on Windows and Linux, PostgreSQL integration, the reproducible holdout and sensitivity reports, browser workflows, npm dependency advisories and Java CodeQL analysis on the public repository. Check the actual workflow run before citing its status; a configured job is not a passed job.
+
+## Interpretation and remaining validation
+
+Automated accessibility checks cover the states explicitly scanned and do not replace keyboard, assistive-technology or user testing. The local load probe is 240 authenticated overview reads at concurrency eight against a 100-case synthetic workspace; it does not establish ingestion throughput or an enterprise SLA.
+
+Salesforce metadata compilation and mocked Apex tests are separate from live network connectivity. The adapter setup guide records the live-test status. Case sharing settings vary by org; test restricted users in the intended sharing model before rollout. The service credential is trusted to assert a delegated Salesforce actor.
+
+The provided Docker definitions were configuration-validated locally; check CI and the deployment environment for image builds and runtime acceptance. TLS certificate issuance and public hosting require environment-specific verification. This project does not provision a permanent public service.
+
+The synthetic holdout measures designed behaviours, not production accuracy. It deliberately includes a slow incident that every strategy misses. Representative anonymized support data, retention/erasure policy, business identity rules, target-environment capacity testing and recovery drills remain deployment acceptance work.

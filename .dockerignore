@@ -1,0 +1,12 @@
+.git
+target
+var
+backups
+.env
+.env.*
+*.key
+*.pem
+*.csbk
+node_modules
+test-results
+playwright-report

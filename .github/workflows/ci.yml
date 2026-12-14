@@ -1,7 +1,5 @@
 name: Java checks
-on:
-  push:
-  pull_request:
+on: [push, pull_request]
 permissions:
   contents: read
 jobs:
@@ -10,16 +8,16 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            separator: ':'
+            separator: ":"
           - os: windows-latest
-            separator: ';'
+            separator: ";"
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
           cache: maven
       - name: Test and package
         run: mvn --batch-mode --no-transfer-progress verify
@@ -27,10 +25,105 @@ jobs:
         run: java -cp "target/classes${{ matrix.separator }}target/test-classes" dev.casesignal.robustness.EvaluationSweep eval/sensitivity.csv
       - name: Check evaluation is current
         run: git diff --exit-code --ignore-space-at-eol -- eval/sensitivity.csv
+      - name: Reproduce holdout benchmark
+        run: java -cp target/casesignal.jar dev.casesignal.eval.HoldoutBenchmark --data data/holdout --out target/holdout.json
+      - name: Check holdout report is current
+        shell: bash
+        run: diff -w src/main/resources/evaluation/holdout.json target/holdout.json
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-results-${{ matrix.os }}
           path: target/surefire-reports/
-          if-no-files-found: ignore
+  browser:
+    runs-on: ubuntu-latest
+    env:
+      CASESIGNAL_BOOTSTRAP_PASSWORD: Synthetic browser test password 123!
+      CASESIGNAL_BROWSER_PASSWORD: Synthetic browser test password 123!
+      CASESIGNAL_ENABLE_REPLAY: "true"
+      CASESIGNAL_BROWSER_URL: http://127.0.0.1:8096
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npx playwright install --with-deps chromium
+      - run: mvn --batch-mode --no-transfer-progress -DskipTests package
+      - name: Check authenticated browser workflows
+        shell: bash
+        run: |
+          java -jar target/casesignal.jar bootstrap --data target/browser-workspace
+          unset CASESIGNAL_BOOTSTRAP_PASSWORD
+          java -jar target/casesignal.jar serve --port 8096 --data target/browser-workspace > target/browser-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8096/ready > /dev/null; then break; fi
+            sleep 1
+          done
+          npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence
+          path: |
+            target/browser-evidence/
+            target/browser-server.log
+  code-security:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: java-kotlin
+          build-mode: manual
+      - run: mvn --batch-mode --no-transfer-progress -DskipTests package
+      - uses: github/codeql-action/analyze@v4
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      database:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: casesignal_test
+          POSTGRES_USER: casesignal_test
+          POSTGRES_PASSWORD: integration-test-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U casesignal_test -d casesignal_test"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      CASESIGNAL_TEST_JDBC_URL: jdbc:postgresql://localhost:5432/casesignal_test
+      CASESIGNAL_TEST_DB_USER: casesignal_test
+      CASESIGNAL_TEST_DB_PASSWORD: integration-test-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - run: mvn --batch-mode --no-transfer-progress -Dtest=JdbcEventStoreTest,PostgresAuthTest test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: postgres-results
+          path: target/surefire-reports/
