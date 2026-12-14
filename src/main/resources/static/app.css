@@ -904,7 +904,6 @@ dialog::backdrop {
 }
 .busy [data-mutate] {
   pointer-events: none;
-  opacity: 0.5;
 }
 @media (prefers-color-scheme: dark) {
   :root {

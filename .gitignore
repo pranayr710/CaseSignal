@@ -19,4 +19,7 @@ node_modules/
 test-results/
 playwright-report/
 *.csbk
+*.cspg
+__pycache__/
+*.pyc
 backups/

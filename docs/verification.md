@@ -4,7 +4,7 @@ Validation date: **15 December 2026**, Windows, JDK 17, isolated PostgreSQL 17. 
 
 | Check | Executed evidence |
 | --- | --- |
-| Java suite | 130 tests across workflow, storage, security, API, recovery and evaluation; final run includes PostgreSQL checks |
+| Java suite | Full 130-test run passed with PostgreSQL enabled and no skips; two additional native-archive encryption checks cover round-trip, tampering, wrong keys and overwrite refusal |
 | Tenant isolation | Distinct credentials cannot choose another tenant through headers, IDs, revisions or decisions |
 | Transaction boundaries | Injected event-store failures roll back commands and in-memory state; incomplete JSONL transactions are discarded |
 | Concurrent storage | Four independent engines ingest against one SQLite store without lost or duplicate events; PostgreSQL rollback, tenant isolation and writer checks |
@@ -14,6 +14,7 @@ Validation date: **15 December 2026**, Windows, JDK 17, isolated PostgreSQL 17. 
 | Reviewed evidence | Revisions withdraw obsolete pending links or flag reviewed links; stale revision confirmation returns 409; flagged evidence blocks resolution |
 | Late arrivals and merging | Reverse-order intake reconciles undecided incidents; incompatible merges are refused and reviewed decisions retain provenance |
 | Recovery | Encrypted SQLite backup restores 100 Cases; wrong keys, tampering and overwrite attempts are rejected; historical users disabled and sessions/keys revoked before publication; offline administrator recovery tested |
+| PostgreSQL native recovery | AES-256-GCM backup and transactional restore executed against a disposable PostgreSQL 17 database: 546 events preserved, zero active users/sessions/keys after quarantine; nonempty target refused |
 | Holdout evaluation | 117 separate Cases, five incidents, 66 unrelated reports; fixed detector settings; per-incident, overall and pairwise counts and latency; deterministic report round-trip and hand-computed scoring tests |
 | Development sensitivity | 180 deterministic measurements, regenerated from the committed counting rules |
 | Browser workflow | Authenticated replay, confirmation, revision, resolution gate, acknowledgement, bulk confirmation, resolution, customer completion and unchanged counts after replay |
@@ -35,6 +36,8 @@ CI verifies Java on Windows and Linux, PostgreSQL integration, the reproducible 
 Automated accessibility checks cover the states explicitly scanned and do not replace keyboard, assistive-technology or user testing. The local load probe is 240 authenticated overview reads at concurrency eight against a 100-case synthetic workspace; it does not establish ingestion throughput or an enterprise SLA.
 
 Salesforce metadata compilation and mocked Apex tests are separate from live network connectivity. The adapter setup guide records the live-test status. Case sharing settings vary by org; test restricted users in the intended sharing model before rollout. The service credential is trusted to assert a delegated Salesforce actor.
+
+The live Salesforce callout test is blocked by outbound TCP/UDP 7844 to the Cloudflare tunnel edge. A socket check outside the shell sandbox also could not connect. No live callouts were claimed, no Cases were created for that attempt and no Salesforce secret was stored. The credential metadata template passed a dry run. Temporary Java/tunnel processes were stopped; the reproducible procedure is in `salesforce/scripts/LIVE_VALIDATION.md`. Run it from a network permitting the tunnel, or point the Named Credential at a separately hosted authenticated HTTPS deployment.
 
 The provided Docker definitions were configuration-validated locally; check CI and the deployment environment for image builds and runtime acceptance. TLS certificate issuance and public hosting require environment-specific verification. This project does not provision a permanent public service.
 

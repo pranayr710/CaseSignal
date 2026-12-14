@@ -2,7 +2,7 @@
 
 The package contains an Apex bridge, a Lightning console, three Case fields, an operator permission and mocked callout tests. Java owns investigations and customer response records; the adapter does not create Salesforce Incident or Task records, send customer messages or automatically close Cases.
 
-**Deployment:** eight components installed in a free Developer Edition org on 15 December 2026; all five Apex tests passed. Native compilation and mocked calls are verified. Live authenticated connectivity is a separate acceptance check recorded with the final validation results.
+**Deployment:** eight components installed in a free Developer Edition org on 15 December 2026; all five Apex tests passed. Native compilation and mocked calls are verified. The live callout attempt was blocked by this network refusing the Cloudflare tunnel's outbound port 7844, including a check outside the shell sandbox. Credential metadata passed a dry run; no live intake was claimed or secret provisioned. Temporary processes were stopped. The [live validation procedure](scripts/LIVE_VALIDATION.md) and credential templates are ready for a reachable authenticated HTTPS endpoint.
 
 ## Free setup
 

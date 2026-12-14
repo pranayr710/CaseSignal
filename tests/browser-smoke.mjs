@@ -77,6 +77,7 @@ try {
     );
   }
   await page.locator('[data-view="overview"]').click();
+  await page.waitForFunction(() => !document.body.classList.contains("busy"));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({
     path: "target/browser-evidence/workspace-mobile.png",
