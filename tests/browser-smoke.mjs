@@ -148,6 +148,7 @@ try {
   await page
     .locator("#action-dialog")
     .waitFor({ state: "hidden", timeout: 60000 });
+  await page.waitForFunction(() => !document.body.classList.contains("busy"));
   await page
     .getByRole("button", { name: "Resolve incident", exact: true })
     .click();
@@ -241,3 +242,4 @@ try {
 } finally {
   await browser.close();
 }
+
