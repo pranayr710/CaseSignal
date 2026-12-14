@@ -31,11 +31,21 @@ public final class BaselineDetector implements Detector {
         return NAME;
     }
 
+    /** Signature without error families. */
     public static String signature(SupportCase c) {
+        return signature(c, null);
+    }
+
+    /**
+     * Grouping key: product, error code (or its family) and provider. Fields are escaped
+     * ('\\' -> '\\\\', '|' -> '\\|') so values containing '|' cannot collide. A missing provider is the
+     * marker "\\0" and a family is prefixed "\\f"; no escaped value can produce either marker.
+     */
+    public static String signature(SupportCase c, DetectorConfig cfg) {
         if (c.errorCode() == null) return null;
-        // Fields are escaped ('\\' -> '\\\\', '|' -> '\\|') so values containing '|' cannot collide. A missing
-        // provider is the marker "\\0", which no escaped value can equal.
-        return esc(c.product()) + "|" + esc(c.errorCode()) + "|" + (c.provider() == null ? "\\0" : esc(c.provider()));
+        String family = cfg == null ? null : cfg.familyOf(c.errorCode());
+        String code = family == null ? esc(c.errorCode()) : "\\f" + esc(family);
+        return esc(c.product()) + "|" + code + "|" + (c.provider() == null ? "\\0" : esc(c.provider()));
     }
 
     private static String esc(String s) {
@@ -80,7 +90,7 @@ public final class BaselineDetector implements Detector {
         Map<String, Cluster> open = new HashMap<>();
         Map<String, Deque<SupportCase>> pending = new HashMap<>();
         for (SupportCase c : Detector.sorted(cases)) {
-            String sig = signature(c);
+            String sig = signature(c, cfg);
             if (sig == null) continue;
             Instant t = c.createdAt();
             Cluster cl = open.get(sig);
@@ -107,23 +117,29 @@ public final class BaselineDetector implements Detector {
 
     @Override
     public List<Proposal> detect(Collection<SupportCase> cases) {
-        return clusters(cases).stream().map(cl -> toProposal(cl, NAME)).toList();
+        return clusters(cases).stream().map(cl -> toProposal(cl, NAME, cfg)).toList();
     }
 
-    static Proposal toProposal(Cluster cl, String detector) {
+    /** For a family incident, {@code errorCode} on the proposal is the family name. */
+    static Proposal toProposal(Cluster cl, String detector, DetectorConfig cfg) {
         SupportCase f = cl.first;
         List<Proposal.Suggestion> s = cl.members.stream()
                 .map(m -> new Proposal.Suggestion(m.caseId(), cl.scores.get(m.caseId()), cl.reasons.get(m.caseId())))
                 .toList();
-        String title = f.product() + " " + f.errorCode() + (f.provider() == null ? "" : " via " + f.provider());
-        return new Proposal(detector, cl.signature, title, f.product(), f.errorCode(), f.provider(), f.caseId(),
+        String family = cfg.familyOf(f.errorCode());
+        String code = family == null ? f.errorCode() : family;
+        String title = f.product() + " " + code + (f.provider() == null ? "" : " via " + f.provider());
+        return new Proposal(detector, cl.signature, title, f.product(), code, f.provider(), f.caseId(),
                 f.createdAt(), cl.last, cl.detectedAt, s);
     }
 
     private List<Reason> signatureReasons(SupportCase c) {
         List<Reason> r = new ArrayList<>();
         r.add(new Reason(Reason.Kind.PRODUCT, "Same product: " + c.product()));
-        r.add(new Reason(Reason.Kind.ERROR_CODE, "Same error code: " + c.errorCode()));
+        String family = cfg.familyOf(c.errorCode());
+        r.add(new Reason(Reason.Kind.ERROR_CODE, family == null ? "Same error code: " + c.errorCode()
+                : "Error code " + c.errorCode() + " is in family " + family + " ("
+                        + String.join(", ", cfg.codesIn(family)) + ")"));
         if (c.provider() != null) r.add(new Reason(Reason.Kind.PROVIDER, "Same provider: " + c.provider()));
         return r;
     }

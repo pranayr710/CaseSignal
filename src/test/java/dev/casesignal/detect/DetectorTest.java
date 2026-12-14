@@ -94,7 +94,7 @@ class DetectorTest {
         List<SupportCase> cs = new ArrayList<>();
         for (int i = 0; i < 5; i++) cs.add(outage("a" + i, "u" + i, i));
         cs.add(c("nocode", "n1", 6, "Checkout", null, "Checkout payment failed with gateway timeout error"));
-        cs.add(c("othercode", "n2", 6, "Checkout", "PAY-504", "Checkout payment failed with gateway timeout error"));
+        cs.add(c("othercode", "n2", 6, "Checkout", "PAY-402", "Checkout payment failed with gateway timeout error"));
         cs.add(c("otherproduct", "n3", 6, "Billing", null, "Checkout payment failed with gateway timeout error"));
         cs.add(c("unrelated", "n4", 7, "Checkout", null, "Promo coupon discount not applied to my basket"));
         cs.add(c("before", "n5", -10, "Checkout", null, "Checkout payment failed with gateway timeout error"));
@@ -110,6 +110,56 @@ class DetectorTest {
                 .orElseThrow();
         assertTrue(s.reasons().stream().anyMatch(r -> r.kind() == Reason.Kind.TEXT));
         assertTrue(s.score() >= cfg.textThreshold() && s.score() <= 1.0);
+    }
+
+    @Test
+    void errorFamilyGroupsGatewayCodesButKeepsOtherIssuesSeparate() {
+        List<SupportCase> cs = new ArrayList<>();
+        for (int i = 0; i < 3; i++) cs.add(outage("a" + i, "u" + i, i));
+        cs.add(c("v1", "v1", 3, "Checkout", "PAY-504", "Gateway timeout at checkout"));
+        cs.add(c("v2", "v2", 4, "Checkout", "PAY-504", "Gateway timeout at checkout"));
+        // Boundaries: same window, but a card decline, a promo issue, another product and another provider.
+        cs.add(c("decline", "d", 2, "Checkout", "PAY-402", "Checkout payment failed, card declined"));
+        cs.add(c("promo", "p", 3, "Checkout", "PROMO-12", "Promo code not applied"));
+        cs.add(c("billing", "b", 3, "Billing", "PAY-503", "Billing page gateway error"));
+        cs.add(new SupportCase("otherProvider", "o", "Checkout", "PAY-504", "gateway-b", "Gateway timeout",
+                "Gateway timeout", cs.get(0).createdAt().plusSeconds(150), "web"));
+
+        List<Proposal> ps = new BaselineDetector(cfg).detect(cs);
+        assertEquals(1, ps.size());
+        Proposal p = ps.get(0);
+        assertEquals(List.of("a0", "a1", "a2", "v1", "v2"), ids(p));
+        assertEquals(DetectorConfig.GATEWAY_AVAILABILITY, p.errorCode());
+        assertTrue(p.title().contains(DetectorConfig.GATEWAY_AVAILABILITY));
+        Proposal.Suggestion v1 = p.suggestions().get(3);
+        assertTrue(v1.reasons().stream().anyMatch(r -> r.kind() == Reason.Kind.ERROR_CODE
+                && r.detail().equals("Error code PAY-504 is in family gateway-availability (PAY-503, PAY-504)")),
+                v1.reasons().toString());
+
+        DetectorConfig noFamilies = cfg.withErrorFamilies(java.util.Map.of());
+        assertTrue(new BaselineDetector(noFamilies).detect(cs).isEmpty(), "without families 503 and 504 differ");
+        assertTrue(new BaselineDetector(new DetectorConfig(cfg.burstWindow(), cfg.minBurst(), cfg.gap(),
+                cfg.maxSpan(), cfg.textThreshold())).detect(cs).isEmpty(), "5-arg constructor has no families");
+    }
+
+    @Test
+    void familySignatureCannotCollideWithALiteralCode() {
+        SupportCase family = c("f", "u", 0, "Checkout", "PAY-503", "x");
+        SupportCase literal = c("l", "u", 0, "Checkout", "f" + DetectorConfig.GATEWAY_AVAILABILITY, "x");
+        DetectorConfig withLiteral = cfg.withErrorFamilies(java.util.Map.of("PAY-503", DetectorConfig.GATEWAY_AVAILABILITY,
+                "fgateway-availability", "other"));
+        assertFalse(BaselineDetector.signature(family, withLiteral).equals(BaselineDetector.signature(literal, cfg)));
+        assertEquals(DetectorConfig.GATEWAY_AVAILABILITY, cfg.familyOf("PAY-504"));
+        assertEquals(null, cfg.familyOf("PAY-402"));
+        assertEquals(null, cfg.familyOf(null));
+    }
+
+    @Test
+    void invalidFamilyEntriesAreRejected() {
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> cfg.withErrorFamilies(java.util.Map.of("PAY-503", " ")));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> cfg.withErrorFamilies(java.util.Map.of("bad code|x", "fam")));
     }
 
     @Test

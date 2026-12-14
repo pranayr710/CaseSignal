@@ -6,7 +6,7 @@ import java.util.Map;
 
 /** Mutable engine state for one incident. Only the engine mutates it, under its lock. */
 public final class Incident {
-    public enum Status { OPEN, RESOLVED }
+    public enum Status { OPEN, RESOLVED, MERGED }
 
     public final String incidentId;
     public final String detector;
@@ -21,6 +21,10 @@ public final class Incident {
     public Status status = Status.OPEN;
     public Instant resolvedAt;
     public String resolvedBy;
+    /** Canonical incident this one was merged into (only when status is MERGED). */
+    public String mergedInto;
+    public Instant mergedAt;
+    public String mergedBy;
     /** caseId → link, in suggestion order. */
     public final Map<String, CaseLink> links = new LinkedHashMap<>();
 

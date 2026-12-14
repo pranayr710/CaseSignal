@@ -18,7 +18,8 @@ import java.util.Set;
  * Live default. Incidents come only from baseline signature bursts (explainable, conservative).
  * A case that has <em>no</em> error code is added when it has the same product (and provider, when
  * both are known), falls inside the incident's time window and its text is similar to the
- * incident's cases seen so far. Cases with a different explicit error code are never pulled in.
+ * incident's cases seen so far. Cases with a different explicit error code are never pulled in
+ * (codes in the same configured error family are already grouped by the baseline).
  */
 public final class HybridDetector implements Detector {
     public static final String NAME = "hybrid";
@@ -101,7 +102,7 @@ public final class HybridDetector implements Detector {
         List<Proposal> out = new ArrayList<>();
         for (BaselineDetector.Cluster cl : clusters) {
             cl.members.sort(Detector.ORDER);
-            out.add(BaselineDetector.toProposal(cl, NAME));
+            out.add(BaselineDetector.toProposal(cl, NAME, cfg));
         }
         return out;
     }
