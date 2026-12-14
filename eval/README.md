@@ -1,5 +1,21 @@
 # Reproducible sensitivity evaluation
 
+## Separate synthetic holdout
+
+The default live configuration was frozen before writing `data/holdout`: 117 Cases, five labelled incidents and 66 unrelated reports, on a different day with different vocabulary, products and providers. Separate files contain Cases, labels and arrival times; labels never enter detector inputs. The fixture includes late arrivals, overlapping payment providers, missing codes, empty descriptions, hard negatives and a slow incident below the burst threshold.
+
+```powershell
+java -cp target/casesignal.jar dev.casesignal.eval.HoldoutBenchmark --data data/holdout --out target/holdout.json
+```
+
+The report is bundled at `src/main/resources/evaluation/holdout.json`, displayed by the console, and regenerated in CI. It includes explicit denominators, per-incident latency and recall, overall precision/recall, unrelated linked cases, false links, false incidents, duplicate proposals and pairwise precision/recall. The hybrid finds four of five incidents and 43 of 51 incident cases (84.3%), with zero of 66 unrelated reports linked. All strategies miss the slow subscription trickle; the text comparator also splits payment incidents.
+
+Detection is re-run on each arrival prefix. Latency ends at the arrival that first produces a majority-matched proposal, so late reports genuinely delay detection. Final link metrics use the whole received set. A proposal maps only to a strict majority incident label; every suggestion of an unmapped proposal is a false link. Recall includes all incident cases, including missed incidents. Pairwise metrics compare co-proposed pairs with same-incident ground truth. Empty denominators are null.
+
+This holdout was designed by the same team, contains one day and five incidents, has single-label truth and does not execute persisted review or merge state. It is separate synthetic validation, not independent authorship, confidence calibration or evidence of real-world accuracy. Workflow state has its own engine and browser tests. The availability family mapping was chosen using the development fixture; it was not changed after observing this holdout.
+
+## Development sensitivity sweep
+
 Run after `mvn test` (PowerShell):
 
 ```powershell
