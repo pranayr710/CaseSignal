@@ -2,92 +2,90 @@
 
 **One outage. Many cases. A clear path back to every customer.**
 
-CaseSignal detects likely shared support incidents, explains which cases belong, lets an agent confirm the links, and tracks customer responses after resolution. It demonstrates the full workflow with 100 synthetic support cases and a Java 17 service that runs without paid APIs or runtime dependencies.
+CaseSignal helps support teams turn a burst of separate reports into one coordinated investigation. It proposes a shared incident, explains each suggested link, keeps an agent in control, and tracks which confirmed customers still need a response after recovery.
 
-## Try it locally
+Java 17 owns detection and workflow state. A browser console and a Salesforce Apex/Lightning console share the API. SQLite and PostgreSQL persistence, workspace isolation, role-based access, versioned evidence, audited decisions and encrypted recovery make the workflow more than a dashboard mockup. No paid inference API is required.
 
-Requires a **JDK 17+** and internet access for the first Maven dependency download.
+![Incident workspace](docs/images/workspace.png)
+
+## Run the walkthrough
+
+Requires JDK 17+. Maven downloads dependencies on the first build.
 
 ```powershell
 .\mvnw.cmd verify
-java -jar target/casesignal.jar serve --port 8080 --data var
+java -jar target/casesignal.jar serve --demo true --data target/demo
 ```
 
-Open [localhost:8080](http://127.0.0.1:8080). On Linux/macOS use `./mvnw verify`.
+Open [localhost:8080](http://127.0.0.1:8080). On Linux/macOS use `./mvnw verify`. Demo mode is explicitly restricted to loopback. Choose **Replay 100 cases**, open the shared incident, inspect the evidence, confirm or reject suggestions, resolve the outage, and mark customers contacted. Replay again: existing links, responses and completed work remain unchanged.
 
-Replay cases, open the proposed incident, inspect the evidence, confirm or reject suggestions, resolve the outage, and record customer responses. Replay again to check duplicate safety. State stays in `var/events.jsonl`; use a different `--data` directory for a fresh demo.
+For authenticated use, set a unique password in `CASESIGNAL_BOOTSTRAP_PASSWORD`, then run:
 
 ```powershell
-java -jar target/casesignal.jar evaluate
+java -jar target/casesignal.jar bootstrap --tenant default --username admin --data var
+java -jar target/casesignal.jar serve --data var
+```
+
+Remove the bootstrap password from the environment after creating the administrator. There are no default credentials. See [deployment and recovery](docs/operations.md) for PostgreSQL, Docker, HTTPS, credentials and backups.
+
+## The decisions behind the workflow
+
+- **Explainable suggestions.** Product, provider, error family, burst timing and shared-text evidence accompany every proposed link. Scores are evidence strengths, not calibrated probabilities.
+- **Human review.** Confirm, preserve individual work, withdraw a link, or acknowledge changed evidence. A case revision can flag an existing decision for review; unresolved flags block resolution.
+- **Safe recovery and retries.** Multi-event commands commit atomically. Stable event keys, concurrent-writer tests, interrupted-write recovery and repeated imports guard against duplicated work.
+- **Late evidence.** Out-of-order intake reconciles overlapping undecided investigations. Administrators can merge compatible open incidents while retaining decisions and provenance.
+- **Customer-level completion.** Only confirmed customers receive response work, deduplicated per customer and incident. Completing a response records that contact happened; the system does not send a message.
+- **Workspace boundaries.** Sessions and expiring service keys carry tenant and role. The server derives actors from authenticated identities. Salesforce reads filter supporting Cases through user-mode sharing checks.
+
+## Measured results
+
+The separate synthetic holdout contains **117 cases, 5 incidents and 66 unrelated reports**, including late arrivals, different providers, empty descriptions, confusing wording and a slow incident below the burst threshold. Detector settings were frozen before this holdout was written.
+
+| Strategy | Incidents found | Related-case recall | Precision | Unrelated reports linked | Duplicate incidents |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Structured baseline | 4 / 5 | 74.5% | 100% | 0 / 66 | 0 |
+| Text similarity | 3 / 5 | 51.0% | 100% | 0 / 66 | 2 |
+| Hybrid | 4 / 5 | 84.3% | 100% | 0 / 66 | 0 |
+
+The hybrid misses the slow subscription trickle and several reports without an error code. Its detected incidents take 3.3–13.8 minutes from onset in this simulation. These are designed synthetic scenarios from the same team, not real-world accuracy or a production latency guarantee. The evaluator re-runs detection on arrival prefixes; engine reconciliation and review behaviour have separate workflow tests.
+
+The console includes per-incident results, pairwise metrics, exact denominators, methodology, misses and JSON export. Reproduce the holdout after building:
+
+```powershell
+java -cp target/casesignal.jar dev.casesignal.eval.HoldoutBenchmark --data data/holdout --out target/holdout.json
 java -jar target/casesignal.jar replay-check
 ```
 
-The replay command verifies unchanged persisted counts after restart. The **56 automated Java tests** also verify customer deduplication, decisions, completed follow-ups and interrupted-command recovery. See the [verification record](docs/verification.md).
-
-## What makes the workflow useful
-
-- **Evidence before action.** Every suggestion carries product, provider, error, burst/time or shared-text evidence.
-- **Human approval.** Suggested, confirmed and rejected links are distinct states. Rejected cases remain individual work.
-- **Customer-level follow-up.** Only confirmed customers receive tasks, with one task per customer per incident, even for repeated contacts.
-- **Durable replay safety.** Natural idempotency keys, an append-only event log, an exclusive writer lock, and recovery regression tests cover more than a repeated button click.
-- **Measured tradeoffs.** Structured grouping, TF-IDF text similarity and a conservative hybrid strategy run against separate labels on the same cases.
-- **Salesforce path.** An Apex/Lightning adapter calls the Java API through a Named Credential. [Setup and deployment status](salesforce/README.md).
+The [evaluation guide](eval/README.md) also covers the 180-measurement development sensitivity sweep. Different seeds of the development generator share templates and are not an independent holdout.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Cases[100 synthetic cases] --> API[Java HTTP API]
-    LWC[Salesforce LWC] --> Apex[Apex + Named Credential]
-    Apex --> API
-    API --> Engine[Incident workflow]
-    Engine --> Detection[Structured / Text / Hybrid]
-    Engine --> Log[(Durable event log)]
-    Engine --> Review[Agent confirms or rejects]
-    Review --> Resolve[Resolve incident]
-    Resolve --> FollowUp[Customer response queue]
-    Labels[Separate labels] --> Evaluation[Offline evaluation]
+    CRM[Salesforce Cases] --> Apex[Apex + Named Credential]
+    Apex --> API[Authenticated Java API]
+    Console[Incident console] --> API
+    API --> Tenant[Tenant and role boundary]
+    Tenant --> Engine[Transactional workflow]
+    Engine --> Detection[Structured / TF-IDF / Hybrid]
+    Engine --> Store[(SQLite or PostgreSQL event store)]
+    Engine --> Review[Agent reviews evidence]
+    Review --> Resolution[Resolve shared incident]
+    Resolution --> Responses[Customer response queue]
+    Holdout[Separate cases, labels and arrival times] --> Evaluation[Offline benchmark]
     Detection --> Evaluation
 ```
 
-The live service uses hybrid detection: a structured burst opens the incident; similar missing-code reports may join it. Explicit different error codes remain separate. Java owns incident state for this demo. The local console uses HTML/CSS/JavaScript; Salesforce's native console uses Apex and LWC.
+The hybrid uses structured metadata to establish a burst, then cautiously admits similar reports with missing metadata. PAY-503 and PAY-504 belong to an explicit availability family; declines, promo failures, different products and known different providers remain separate. No labels enter live detection.
 
-## Evaluation
+## Salesforce
 
-The independent sweep covers **20 seeds × 3 thresholds × 3 strategies = 180 measurements**. At the default similarity threshold of 0.35, the measured mean global case-level results are:
+The package includes Apex, an LWC console, three Case fields, an operator permission set and mocked callout tests. It is installed and tested in a free Developer Edition org. It uses a workspace-scoped service credential; per-user Case reads and decisions are checked in Apex. [Setup, verification and limits](salesforce/README.md) distinguish installed metadata from authenticated live connectivity.
 
-| Strategy | Precision | Recall | False-positive rate |
-| --- | ---: | ---: | ---: |
-| Structured baseline | 99.00% | 75.00% | 0.44% |
-| Text similarity | 99.24% | 75.16% | 0.37% |
-| Hybrid | 99.09% | 89.22% | 0.44% |
+## Engineering evidence
 
-These are synthetic-fixture results, not production accuracy claims. Every unrelated case suggested in any cluster counts toward the global false-positive rate. The hybrid improves recall here by including missing-code reports while retaining explicit error-code boundaries. Seed changes use the same template vocabulary and are not independent real-world validation.
+The [verification record](docs/verification.md) states exactly what was executed: Java checks, PostgreSQL integration, crash/retry regressions, encrypted recovery, browser workflows, mobile layout, accessibility and Salesforce compilation/tests. CI runs the repeatable checks on changes. [Operations](docs/operations.md) covers bounded resources, monitoring, deployment and recovery; [API documentation](docs/api.md) describes the workflow contract.
 
-See the [raw measurements and counting rules](eval/README.md). Reproduce the sweep after building:
+This is a portfolio application with a defined operating envelope, not a certified enterprise service. Real customer rollout still requires representative accuracy testing, business-specific identity and retention policies, infrastructure review and a restore drill in the target environment. Dialogflow intake and outbound notifications remain optional extensions. No customer message or Salesforce Case closure happens automatically.
 
-```powershell
-java -cp "target/classes;target/test-classes" dev.casesignal.robustness.EvaluationSweep eval/sensitivity.csv
-```
-
-Use `:` instead of `;` for the classpath separator on Linux/macOS.
-
-## Project map
-
-| Path | Purpose |
-| --- | --- |
-| `src/main/java/dev/casesignal` | Domain, detectors, event log, workflow engine and REST API |
-| `src/main/resources/static` | Interactive incident console |
-| `src/test/java` | Core, HTTP, adversarial and crash-recovery checks |
-| `data` | Deterministic cases and separate ground truth |
-| `eval` | Sensitivity report with explicit denominators |
-| `salesforce` | Apex bridge, LWC console, Case fields, permission set and mocked Apex tests |
-| `docs` | Design review and presentation guide |
-
-## Scope
-
-This is a local, single-workspace portfolio demo. Its unauthenticated HTTP server binds to loopback by default. Production deployment needs authentication, tenant and record visibility boundaries, a transactional datastore, input revision/late-arrival policies, operational monitoring and real held-out evaluation.
-
-The Salesforce package passed a deployment dry run in a free Developer Edition org: **8 components compiled and 4 Apex tests passed**. This validates Apex and LWC compilation with mocked callouts. The package is not installed and live Java connectivity still needs an authenticated HTTPS endpoint and a Named Credential. No customer messages are sent automatically.
-
-Read the [design review](docs/design-review.md) for decisions and limits, or use the [five-minute walkthrough](docs/demo-guide.md) to present the project.
+Use the [five-minute demo](docs/demo-guide.md) to present the project and its tradeoffs.

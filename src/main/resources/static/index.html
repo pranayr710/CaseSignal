@@ -1,60 +1,397 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CaseSignal console</title>
-  <link rel="stylesheet" href="/app.css">
-  <script src="/app.js" defer></script>
-</head>
-<body class="viz-root">
-  <header class="top">
-    <div>
-      <h1>CaseSignal</h1>
-      <p class="sub">Shared-incident detection for support cases. Links are suggestions until an agent confirms them.</p>
-    </div>
-    <div class="controls">
-      <label>Agent <input id="agent" value="demo-agent" maxlength="100" autocomplete="off"></label>
-      <button id="replay" class="primary">Replay 100 cases</button>
-      <span id="health" class="muted" aria-live="polite"></span>
-    </div>
-  </header>
-
-  <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
-
-  <main>
-    <section class="card" aria-labelledby="tl-h">
-      <div class="card-head">
-        <h2 id="tl-h">Case timeline <span class="muted">(5-minute buckets)</span></h2>
-        <button id="tl-toggle" class="link">Show as table</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Explainable incident detection and coordinated customer response."
+    />
+    <title>CaseSignal · Incident workspace</title>
+    <link rel="stylesheet" href="/app.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to workspace</a>
+    <section
+      id="login-screen"
+      class="login-screen"
+      aria-labelledby="login-heading"
+    >
+      <div class="login-brand">
+        <span class="brand-mark" aria-hidden="true">▥</span
+        ><strong>CaseSignal</strong>
       </div>
-      <div id="legend" class="legend"></div>
-      <div id="timeline" class="timeline"></div>
-      <div id="tl-table" class="table-wrap" hidden></div>
-      <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+      <div class="login-card">
+        <span class="eyebrow">SUPPORT OPERATIONS</span>
+        <h1 id="login-heading">
+          Your team's signal.<br />Your customers' resolution.
+        </h1>
+        <p class="muted">
+          Sign in to your workspace to investigate shared failures and
+          coordinate every customer response.
+        </p>
+        <form id="login-form">
+          <label
+            >Workspace<input
+              id="login-tenant"
+              name="tenant"
+              autocomplete="organization"
+              value="default"
+              required
+              pattern="[a-z][a-z0-9-]{0,47}"
+          /></label>
+          <label
+            >Username<input
+              id="login-user"
+              name="username"
+              autocomplete="username"
+              required
+          /></label>
+          <label
+            >Password<input
+              id="login-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              maxlength="128"
+          /></label>
+          <p id="login-error" class="form-error" role="alert" hidden></p>
+          <button class="primary full" type="submit">
+            Sign in to workspace <span aria-hidden="true">→</span>
+          </button>
+        </form>
+        <p class="small muted">
+          An administrator creates your account. Credentials stay out of URLs
+          and browser storage.
+        </p>
+      </div>
     </section>
-
-    <div class="grid">
-      <section class="card" aria-labelledby="inc-h">
-        <h2 id="inc-h">Proposed incidents</h2>
-        <div id="incidents"><p class="muted">No incidents yet. Replay the dataset to start.</p></div>
-      </section>
-
-      <section class="card" aria-labelledby="fu-h">
-        <h2 id="fu-h">Customers awaiting follow-up</h2>
-        <div id="followups"><p class="muted">Follow-ups appear when an incident with confirmed links is resolved.</p></div>
-      </section>
+    <div id="application" hidden>
+      <aside class="sidebar">
+        <a class="brand" href="#overview"
+          ><span class="brand-mark" aria-hidden="true">▥</span>CaseSignal<span
+            class="brand-dot"
+            aria-hidden="true"
+          ></span
+        ></a>
+        <p class="sidebar-label">WORKSPACE</p>
+        <nav aria-label="Workspace navigation" id="navigation">
+          <button data-view="overview" aria-current="page">
+            <span aria-hidden="true">◫</span> Overview
+          </button>
+          <button data-view="cases">
+            <span aria-hidden="true">▤</span> Case inbox
+          </button>
+          <button data-view="customers">
+            <span aria-hidden="true">◎</span> Customer responses
+            <span id="nav-followups" class="nav-count">0</span>
+          </button>
+          <button data-view="activity">
+            <span aria-hidden="true">≋</span> Activity log
+          </button>
+          <button data-view="benchmarks">
+            <span aria-hidden="true">▥</span> Benchmarks
+          </button>
+          <button data-view="admin" id="admin-nav">
+            <span aria-hidden="true">⚙</span> Administration
+          </button>
+          <button data-view="intake" id="intake-nav">
+            <span aria-hidden="true">↥</span> Import cases
+          </button>
+        </nav>
+        <div class="sidebar-bottom">
+          <span class="live-dot" aria-hidden="true"></span
+          ><span id="connection-status">Connecting</span>
+          <p class="small">Evidence first. Human decisions.</p>
+        </div>
+      </aside>
+      <div class="app-shell">
+        <header class="topbar">
+          <div>
+            <span class="breadcrumb">Support operations</span
+            ><span class="breadcrumb-divider"> / </span
+            ><span id="view-label">Overview</span>
+          </div>
+          <div class="identity">
+            <span id="workspace-name" class="workspace-badge"></span
+            ><span id="identity-name"></span
+            ><button id="security-button" class="quiet small">Security</button
+            ><button id="logout-button" class="quiet small">Sign out</button>
+          </div>
+        </header>
+        <main id="main" tabindex="-1">
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">CASE INTELLIGENCE</span>
+              <h1 id="page-title">Incident workspace</h1>
+              <p id="page-subtitle" class="muted">
+                Connect the reports. Understand the cause. Close the customer
+                loop.
+              </p>
+            </div>
+            <div class="toolbar">
+              <span id="last-updated" class="small muted"></span
+              ><button id="refresh-button" class="secondary">↻ Refresh</button
+              ><button id="replay-button" class="primary" data-mutate>
+                Replay 100 cases
+              </button>
+            </div>
+          </div>
+          <div
+            id="notice"
+            class="notice"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></div>
+          <div id="error" class="notice error" role="alert" hidden></div>
+          <section id="view-overview" class="view">
+            <div id="kpis" class="kpis" aria-label="Workspace totals"></div>
+            <section
+              class="panel timeline-panel"
+              aria-labelledby="timeline-heading"
+            >
+              <div class="panel-header">
+                <div>
+                  <span class="eyebrow">ARRIVAL PATTERN</span>
+                  <h2 id="timeline-heading">The signal in the noise</h2>
+                  <p class="small muted" id="timeline-caption">
+                    Case arrivals by event time · UTC
+                  </p>
+                </div>
+                <button id="timeline-toggle" class="quiet small">
+                  Show data table
+                </button>
+              </div>
+              <div id="timeline-legend" class="legend"></div>
+              <div id="timeline" class="timeline"></div>
+              <div id="timeline-table" class="table-scroll" hidden></div>
+            </section>
+            <div class="incident-layout">
+              <section
+                class="panel incident-list-panel"
+                aria-labelledby="incidents-heading"
+              >
+                <div class="panel-header">
+                  <div>
+                    <span class="eyebrow">INVESTIGATION QUEUE</span>
+                    <h2 id="incidents-heading">Shared incidents</h2>
+                  </div>
+                  <select
+                    id="incident-filter"
+                    aria-label="Filter incidents by status"
+                  >
+                    <option value="">All statuses</option>
+                    <option value="OPEN">Open</option>
+                    <option value="RESOLVED">Resolved</option>
+                    <option value="MERGED">Merged</option>
+                  </select>
+                </div>
+                <div id="incidents"></div>
+                <button id="more-incidents" class="quiet full" hidden>
+                  Load more incidents
+                </button>
+              </section>
+              <section
+                class="panel detail-panel"
+                aria-labelledby="detail-heading"
+              >
+                <div id="detail">
+                  <div class="empty-state">
+                    <span class="empty-icon" aria-hidden="true">◎</span>
+                    <h2 id="detail-heading">Every signal has a story</h2>
+                    <p>
+                      Choose an incident to inspect the supporting cases, review
+                      the evidence and coordinate a response.
+                    </p>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </section>
+          <section id="view-cases" class="view" hidden>
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <span class="eyebrow">INDIVIDUAL REPORTS</span>
+                  <h2>Case inbox</h2>
+                </div>
+                <div class="toolbar">
+                  <input
+                    id="case-search"
+                    type="search"
+                    placeholder="Search subject, product or case ID"
+                    aria-label="Search cases"
+                  /><button id="import-button" class="primary" data-mutate>
+                    Import cases
+                  </button>
+                </div>
+              </div>
+              <p class="small muted">
+                Case identity and original report time stay fixed. Metadata
+                revisions are versioned and audited.
+              </p>
+              <div id="case-list" class="table-scroll"></div>
+              <div id="case-pagination" class="pagination"></div>
+            </section>
+          </section>
+          <section id="view-customers" class="view" hidden>
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <span class="eyebrow">CLOSE THE LOOP</span>
+                  <h2>Customers awaiting a response</h2>
+                </div>
+                <select
+                  id="customer-filter"
+                  aria-label="Filter customer responses"
+                >
+                  <option value="OPEN">Outstanding</option>
+                  <option value="DONE">Completed</option>
+                  <option value="">All responses</option>
+                </select>
+              </div>
+              <p class="muted">
+                One response per confirmed customer per incident. Mark it
+                complete after your team has contacted the customer.
+              </p>
+              <div id="customer-list" class="table-scroll"></div>
+              <div id="customer-pagination" class="pagination"></div>
+            </section>
+          </section>
+          <section id="view-activity" class="view" hidden>
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <span class="eyebrow">ACCOUNTABLE ACTIONS</span>
+                  <h2>Workspace activity</h2>
+                </div>
+                <button id="activity-refresh" class="quiet">
+                  Refresh activity
+                </button>
+              </div>
+              <p class="small muted">
+                Time-stamped intake, review, revision and incident decisions.
+                Actors come from authenticated identities.
+              </p>
+              <div id="activity-list"></div>
+            </section>
+          </section>
+          <section id="view-benchmarks" class="view" hidden>
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <span class="eyebrow">MEASURE THE TRADEOFF</span>
+                  <h2>Detection benchmarks</h2>
+                </div>
+                <button id="export-report" class="secondary">
+                  Export report
+                </button>
+              </div>
+              <p class="muted">
+                Synthetic evaluation with separate labels. Scores are evidence,
+                not calibrated probabilities or production accuracy claims.
+              </p>
+              <div id="benchmark-results"></div>
+            </section>
+          </section>
+          <section id="view-admin" class="view" hidden>
+            <div class="admin-grid">
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <span class="eyebrow">TEAM ACCESS</span>
+                    <h2>Workspace members</h2>
+                  </div>
+                  <button id="create-user" class="primary" data-mutate>
+                    Add member
+                  </button>
+                </div>
+                <div id="user-list" class="table-scroll"></div>
+              </section>
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <span class="eyebrow">SERVICE CONNECTIONS</span>
+                    <h2>Scoped API keys</h2>
+                  </div>
+                  <button id="create-key" class="secondary" data-mutate>
+                    Create key
+                  </button>
+                </div>
+                <p class="small muted">
+                  Keys are workspace-bound, role-scoped and expire within 90
+                  days. Their raw values are shown once.
+                </p>
+                <div id="key-list" class="table-scroll"></div>
+              </section>
+              <section class="panel">
+                <h2>Security activity</h2>
+                <div id="security-activity"></div>
+              </section>
+            </div>
+          </section>
+          <section id="view-intake" class="view" hidden>
+            <section class="panel">
+              <span class="eyebrow">CONTROLLED INTAKE</span>
+              <h2>Import support cases</h2>
+              <p class="muted">
+                Paste a JSON array or JSON Lines containing case records. Stable
+                case IDs make repeated imports safe. Use authorized, redacted
+                data.
+              </p>
+              <form id="intake-form">
+                <label
+                  >Case records<textarea
+                    id="intake-json"
+                    rows="14"
+                    required
+                    spellcheck="false"
+                    placeholder='[{"caseId":"CASE-001","customerId":"CUSTOMER-001","product":"Checkout","errorCode":"PAY-503","provider":"gateway-a","subject":"Payment failed","description":"Processor unavailable","createdAt":"2026-03-10T10:02:00Z","channel":"web"}]'
+                  ></textarea></label
+                ><button class="primary" type="submit" data-mutate>
+                  Validate and import
+                </button>
+              </form>
+            </section>
+          </section>
+          <footer class="workspace-footer">
+            <span>CaseSignal · Coordinated support operations</span
+            ><span id="storage-status">Loading workspace</span>
+          </footer>
+        </main>
+      </div>
     </div>
-
-    <section class="card" aria-labelledby="det-h">
-      <h2 id="det-h">Incident detail</h2>
-      <div id="detail"><p class="muted">Select an incident to see each suggested case and why it was suggested.</p></div>
-    </section>
-
-    <section class="card" aria-labelledby="ev-h">
-      <h2 id="ev-h">Detector comparison <span class="muted">(bundled labelled dataset)</span></h2>
-      <div id="evaluation"></div>
-    </section>
-  </main>
-</body>
+    <dialog id="action-dialog" aria-labelledby="dialog-title">
+      <form id="dialog-form">
+        <div class="dialog-header">
+          <div>
+            <span id="dialog-eyebrow" class="eyebrow">WORKSPACE ACTION</span>
+            <h2 id="dialog-title"></h2>
+          </div>
+          <button
+            type="button"
+            id="dialog-close"
+            class="quiet"
+            aria-label="Close dialog"
+          >
+            ×
+          </button>
+        </div>
+        <p id="dialog-description" class="muted"></p>
+        <div id="dialog-fields"></div>
+        <p id="dialog-error" class="form-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" id="dialog-cancel" class="secondary">
+            Cancel</button
+          ><button id="dialog-submit" type="submit" class="primary">
+            Save
+          </button>
+        </div>
+      </form>
+    </dialog>
+  </body>
 </html>
