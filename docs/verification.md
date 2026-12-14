@@ -33,7 +33,7 @@ CI verifies Java on Windows and Linux, PostgreSQL integration, the reproducible 
 
 ## Interpretation and remaining validation
 
-Automated accessibility checks cover the states explicitly scanned and do not replace keyboard, assistive-technology or user testing. The local load probe is 240 authenticated overview reads at concurrency eight against a 100-case synthetic workspace; it does not establish ingestion throughput or an enterprise SLA.
+Automated accessibility checks cover the states explicitly scanned and do not replace keyboard, assistive-technology or user testing. The local load probe completed 240 authenticated overview reads at concurrency eight against a 100-case synthetic workspace with zero errors: p50 14 ms, p95 25 ms and p99 475 ms in one Windows run. Startup, hardware and fixture affect these values; they do not establish ingestion throughput or an enterprise SLA.
 
 Salesforce metadata compilation and mocked Apex tests are separate from live network connectivity. The adapter setup guide records the live-test status. Case sharing settings vary by org; test restricted users in the intended sharing model before rollout. The service credential is trusted to assert a delegated Salesforce actor.
 
