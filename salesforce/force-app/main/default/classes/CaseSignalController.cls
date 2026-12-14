@@ -198,7 +198,7 @@ public with sharing class CaseSignalController {
         HttpRequest request = new HttpRequest();
         request.setEndpoint('callout:CaseSignal/api' + path);
         request.setMethod(method);
-        request.setTimeout(20000);
+        request.setTimeout(120000);
         request.setHeader('Accept', 'application/json');
         request.setHeader('X-CaseSignal-Actor',UserInfo.getUserId());
         if (body != null) {

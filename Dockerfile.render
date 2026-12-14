@@ -1,0 +1,17 @@
+FROM maven:3.9.9-eclipse-temurin-17 AS build
+WORKDIR /build
+COPY pom.xml .
+COPY src src
+RUN mvn --batch-mode --no-transfer-progress -DskipTests package
+
+FROM eclipse-temurin:17-jre-jammy
+RUN groupadd --gid 10001 casesignal \
+    && useradd --uid 10001 --gid casesignal --no-create-home casesignal \
+    && mkdir -p /app/var && chown -R casesignal:casesignal /app
+WORKDIR /app
+COPY --from=build --chown=casesignal:casesignal /build/target/casesignal.jar /app/casesignal.jar
+COPY --chown=casesignal:casesignal ops/render-start.sh /app/render-start.sh
+RUN chmod 0555 /app/render-start.sh
+USER 10001:10001
+EXPOSE 10000
+ENTRYPOINT ["/app/render-start.sh"]

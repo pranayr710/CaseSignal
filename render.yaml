@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: casesignal
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /ready
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: CASESIGNAL_DB_URL
+        sync: false
+      - key: CASESIGNAL_DB_USER
+        sync: false
+      - key: CASESIGNAL_DB_PASSWORD
+        sync: false
+      - key: CASESIGNAL_PRODUCTION
+        value: 'true'
+      - key: CASESIGNAL_SECURE_COOKIES
+        value: 'true'
+      - key: CASESIGNAL_ENABLE_REPLAY
+        value: 'false'
