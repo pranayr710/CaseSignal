@@ -124,6 +124,7 @@ try {
   await page.locator("#dialog-submit").click();
   await page.locator("#action-dialog").waitFor({ state: "hidden" });
   await page.waitForFunction(() => !document.body.classList.contains("busy"));
+  await page.waitForFunction(() => !document.body.classList.contains("busy"));
   assert.equal(
     await page
       .getByRole("button", { name: "Resolve incident", exact: true })
@@ -138,6 +139,7 @@ try {
     .fill("Reviewed revised evidence and retained the decision");
   await page.locator("#dialog-submit").click();
   await page.locator("#action-dialog").waitFor({ state: "hidden" });
+  await page.waitForFunction(() => !document.body.classList.contains("busy"));
   await page.getByRole("button", { name: /Confirm \d+ pending/ }).click();
   await page
     .locator("#field-note")
@@ -154,6 +156,7 @@ try {
     .fill("Confirmed the synthetic payment service has recovered");
   await page.locator("#dialog-submit").click();
   await page.locator("#action-dialog").waitFor({ state: "hidden" });
+  await page.waitForFunction(() => !document.body.classList.contains("busy"));
   await page.locator('[data-view="customers"]').click();
   await page.waitForFunction(() => !document.body.classList.contains("busy"));
   await page
@@ -165,6 +168,7 @@ try {
     .fill("Synthetic customer received a service recovery update");
   await page.locator("#dialog-submit").click();
   await page.locator("#action-dialog").waitFor({ state: "hidden" });
+  await page.waitForFunction(() => !document.body.classList.contains("busy"));
   const origin = new URL(page.url()).origin;
   const before = await (
     await context.request.get(origin + "/api/overview")
@@ -188,6 +192,7 @@ try {
     .fill("Synthetic viewer password for browser tests 456!");
   await page.locator("#dialog-submit").click();
   await page.locator("#action-dialog").waitFor({ state: "hidden" });
+  await page.waitForFunction(() => !document.body.classList.contains("busy"));
   await page
     .locator("#user-list")
     .getByText("synthetic-viewer", { exact: true })
