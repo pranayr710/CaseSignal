@@ -10,6 +10,7 @@
             <p class="intro">Spot shared failures. Review the evidence. Close the customer loop.</p>
             <template lwc:if={canIngest}>
                 <lightning-button label="Submit this Case for detection" onclick={ingestCurrentCase} disabled={busy}></lightning-button>
+                <lightning-button label="Submit Case update" onclick={reviseCurrentCase} disabled={busy}></lightning-button>
                 <p class="hint">Uses the CaseSignal product and error fields. Submit development data only.</p>
             </template>
             <h2>Case arrival timeline <span>5-minute buckets</span></h2>
@@ -31,6 +32,8 @@
                         </template>
                     </template>
                     <template lwc:else><p class="empty">No shared incident proposed yet. Submit related development Cases to begin.</p></template>
+                    <lightning-button label="Previous investigations" onclick={previousPage} disabled={noPrevious}></lightning-button>
+                    <lightning-button label="Next investigations" onclick={nextPage} disabled={noNext}></lightning-button>
                 </section>
                 <section>
                     <template lwc:if={selected}>
@@ -41,13 +44,15 @@
                             <article key={link.caseId} class="evidence">
                                 <strong>{link.caseId}</strong><span class="status">{link.status}</span>
                                 <p>{link.evidence}</p>
+                                <p class="hint">Revision {link.revision}</p>
+                                <template lwc:if={link.needsReview}><p role="status">{link.reviewReason}</p><lightning-button label="Acknowledge changed evidence" data-id={link.caseId} onclick={acknowledgeLink} disabled={busy}></lightning-button></template>
                                 <template lwc:if={link.pending}>
                                     <lightning-button label="Confirm link" data-id={link.caseId} onclick={confirmLink} disabled={busy}></lightning-button>
                                     <lightning-button label="Keep individual" data-id={link.caseId} onclick={rejectLink} disabled={busy}></lightning-button>
                                 </template>
                             </article>
                         </template>
-                        <lightning-button variant="brand" label="Resolve incident" onclick={resolveIncident} disabled={isResolved}></lightning-button>
+                        <lightning-button variant="brand" label="Resolve incident" onclick={resolveIncident} disabled={cannotResolve}></lightning-button>
                     </template>
                     <template lwc:else><p class="empty">Open an incident to inspect its supporting cases and evidence.</p></template>
                 </section>
