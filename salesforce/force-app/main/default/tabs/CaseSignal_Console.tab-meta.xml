@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomTab xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Investigate shared support failures and track customer responses.</description>
+    <label>CaseSignal Console</label>
+    <lwcComponent>caseSignalConsole</lwcComponent>
+    <motif>Custom30: Radar dish</motif>
+</CustomTab>

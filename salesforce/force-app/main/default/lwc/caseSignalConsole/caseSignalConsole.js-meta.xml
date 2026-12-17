@@ -4,6 +4,6 @@
     <isExposed>true</isExposed>
     <masterLabel>CaseSignal Console</masterLabel>
     <description>Review shared incident evidence and customer follow-up work.</description>
-    <targets><target>lightning__AppPage</target><target>lightning__HomePage</target><target>lightning__RecordPage</target></targets>
+    <targets><target>lightning__AppPage</target><target>lightning__HomePage</target><target>lightning__RecordPage</target><target>lightning__Tab</target></targets>
     <targetConfigs><targetConfig targets="lightning__RecordPage"><objects><object>Case</object></objects></targetConfig></targetConfigs>
 </LightningComponentBundle>

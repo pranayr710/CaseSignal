@@ -7,6 +7,7 @@
     <fieldPermissions><editable>true</editable><field>Case.CaseSignal_Error_Code__c</field><readable>true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Case.CaseSignal_Provider__c</field><readable>true</readable></fieldPermissions>
     <label>CaseSignal Operator</label>
+    <tabSettings><tab>CaseSignal_Console</tab><visibility>Visible</visibility></tabSettings>
     <objectPermissions><allowCreate>false</allowCreate><allowDelete>false</allowDelete><allowEdit>false</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Case</object><viewAllRecords>false</viewAllRecords></objectPermissions>
 </PermissionSet>
 
