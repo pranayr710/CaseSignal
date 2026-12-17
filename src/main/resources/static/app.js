@@ -1560,8 +1560,9 @@ $("import-button").onclick = importCases;
 $("security-button").onclick = changePassword;
 $("dialog-close").onclick = $("dialog-cancel").onclick = () =>
   $("action-dialog").close();
-$("action-dialog").addEventListener("close", () => {
-  $("dialog-fields").replaceChildren();
+$("action-dialog").addEventListener("close", (event) => {
+  // A queued close can arrive after the same dialog has reopened.
+  if (!event.currentTarget.open) $("dialog-fields").replaceChildren();
 });
 $("export-report").onclick = () => {
   if (!state.report) return;
