@@ -11,6 +11,18 @@ The repository includes `render.yaml`, `Dockerfile.render` and `ops/render-start
 5. Verify `/live`, `/ready`, anonymous API rejection, Secure cookies and authenticated access over the public HTTPS URL. Restart the service and verify persistence.
 6. Issue a short-lived Agent key from CaseSignal Administration and store it as the encrypted Named Principal token in Salesforce. Deploy the credential templates with the hosted HTTPS origin. Run the synthetic intake, evidence, review, resolution, response and replay scripts as separate transactions.
 
+## Verify a hosted org
+
+The portfolio deployment is available from the **CaseSignal Console** tab in the connected Salesforce Developer Edition org. [Hosted Java console](https://casesignal-mbx6.onrender.com)
+
+For a new synthetic validation workspace, set the `CASESIGNAL_HOSTED_ADMIN_FILE` environment variable to a private JSON file outside the repository with keys `origin`, `tenant`, `username` and `password`. Authenticate the Salesforce CLI to a dedicated development org and give the operator the CaseSignal permission sets. From the repository root, run the following with your org alias.
+
+    python salesforce/scripts/hosted_validation.py configure --org casesignal-dev
+    python salesforce/scripts/hosted_validation.py provision --org casesignal-dev
+    python salesforce/scripts/hosted_validation.py step 01 --org casesignal-dev
+
+Run steps 02 through 07 in order with the same command and org. Finish with `python salesforce/scripts/hosted_validation.py verify`. The runner records results in `target/hosted-validation`. The provision command issues an Agent key for 90 days. Run it once per setup or during deliberate rotation. When rotating, verify the new credential before revoking the previous key.
+
 ## Free-plan behaviour
 
 Render Free sleeps after inactivity. Before a presentation, open the hosted app and wait for readiness. A first call can take around a minute while it wakes; the Apex adapter allows up to 120 seconds per callout, within Salesforce's transaction callout budget. Refresh after an unavailable response. No keepalive automation is configured. The free plan is for demonstrations and has no uptime guarantee.

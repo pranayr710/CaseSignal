@@ -80,7 +80,7 @@ The hybrid uses structured metadata to establish a burst, then cautiously admits
 
 ## Salesforce
 
-The package includes Apex, an LWC console, three Case fields, an operator permission set and mocked callout tests. It is installed and tested in a free Developer Edition org. It uses a workspace-scoped service credential; per-user Case reads and decisions are checked in Apex. [Setup, verification and limits](salesforce/README.md) distinguish installed metadata from authenticated live connectivity.
+The Salesforce package includes Apex, the **CaseSignal Console** tab, three Case fields, operator permissions and mocked callout tests. A free Developer Edition org connects to the hosted Java service through an encrypted Named Credential. The live walkthrough confirmed six related Cases, excluded one unrelated billing Case and created six customer follow-ups. Replay preserved the five responses still due after one was marked complete. [Salesforce setup](salesforce/README.md) · [Verification](docs/verification.md) · [Hosted console](https://casesignal-mbx6.onrender.com)
 
 ## Engineering evidence
 

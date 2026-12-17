@@ -2,7 +2,7 @@
 
 The package contains an Apex bridge, a Lightning console, three Case fields, an operator permission and mocked callout tests. Java owns investigations and customer response records; the adapter does not create Salesforce Incident or Task records, send customer messages or automatically close Cases.
 
-**Deployment:** eight components installed in a free Developer Edition org on 15 December 2026; all five Apex tests passed. Native compilation and mocked calls are verified. The live callout attempt was blocked by this network refusing the Cloudflare tunnel's outbound port 7844, including a check outside the shell sandbox. Credential metadata passed a dry run; no live intake was claimed or secret provisioned. Temporary processes were stopped. The [live validation procedure](scripts/LIVE_VALIDATION.md) and credential templates are ready for a reachable authenticated HTTPS endpoint.
+The adapter is installed in a free Salesforce Developer Edition org. Open **CaseSignal Console** from the App Launcher. The hosted service uses Render Free and Neon PostgreSQL. On 17 December 2026, all five Apex tests passed and the authenticated synthetic workflow completed through the encrypted Named Credential. [Hosted console](https://casesignal-mbx6.onrender.com) · [Live verification](../docs/verification.md)
 
 ## Free setup
 
@@ -42,4 +42,4 @@ Named Principal access is a trusted integration boundary. Java cannot independen
 
 ## Live acceptance checklist
 
-Record successful authenticated intake, visible supporting Cases, negative exclusions, revision conflicts, confirmation, resolution, completion and replay. Distinguish this from the mocked Apex suite. Stop temporary tunnels and revoke temporary service credentials after testing. Keep the endpoint and secret provisioning outside tracked source. No permanent public Java service is provisioned by installing this package.
+Use the [hosted validation runner](../docs/hosting.md#verify-a-hosted-org) to exercise authenticated intake, supporting Cases, exclusion of unrelated reports, confirmation, resolution, response completion and replay. The [verification record](../docs/verification.md) covers the hosted run and the automated suites. Keep secrets outside tracked source.

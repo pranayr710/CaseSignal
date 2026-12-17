@@ -35,10 +35,21 @@ CI verifies Java on Windows and Linux, PostgreSQL integration, the reproducible 
 
 Automated accessibility checks cover the states explicitly scanned and do not replace keyboard, assistive-technology or user testing. The local load probe completed 240 authenticated overview reads at concurrency eight against a 100-case synthetic workspace with zero errors: p50 14 ms, p95 25 ms and p99 475 ms in one Windows run. Startup, hardware and fixture affect these values; they do not establish ingestion throughput or an enterprise SLA.
 
-Salesforce metadata compilation and mocked Apex tests are separate from live network connectivity. The adapter setup guide records the live-test status. Case sharing settings vary by org; test restricted users in the intended sharing model before rollout. The service credential is trusted to assert a delegated Salesforce actor.
+### Live Salesforce and hosted Java
 
-The live Salesforce callout test is blocked by outbound TCP/UDP 7844 to the Cloudflare tunnel edge. A socket check outside the shell sandbox also could not connect. No live callouts were claimed, no Cases were created for that attempt and no Salesforce secret was stored. The credential metadata template passed a dry run. Temporary Java/tunnel processes were stopped; the reproducible procedure is in `salesforce/scripts/LIVE_VALIDATION.md`. Run it from a network permitting the tunnel, or point the Named Credential at a separately hosted authenticated HTTPS deployment.
+On 17 December 2026, the free Salesforce Developer Edition org called the hosted Java service over HTTPS through its encrypted Named Credential. The service ran on Render Free with Neon PostgreSQL. All five Apex tests passed in the org.
 
-The provided Docker definitions were configuration-validated locally; check CI and the deployment environment for image builds and runtime acceptance. TLS certificate issuance and public hosting require environment-specific verification. This project does not provision a permanent public service.
+| Check | Observed result |
+| --- | --- |
+| Intake and detection | 7 synthetic Salesforce Cases ingested and 1 incident proposed |
+| Review evidence | 6 suggestions with evidence, with the unrelated payment decline excluded |
+| Agent decision and resolution | 6 links confirmed and 6 customer follow-ups created |
+| Response tracking | 1 follow-up marked complete and 5 remained open |
+| Identical replay | 7 duplicate inputs recognized, with zero new incidents, links or follow-ups |
+| Hosted access | Health and readiness returned 200. Anonymous overview and metrics returned 401. Administrator sign-in set a Secure, HttpOnly, SameSite=Strict cookie. |
+| Hosted browser | Signed in, displayed all 5 outstanding responses, kept demo replay disabled and signed out without browser errors |
+| Audit | 8 events recorded a delegated Salesforce actor |
+
+The Salesforce service credential is scoped to the demo workspace. Case sharing settings vary by org. Test restricted users in the target sharing model before a rollout. [Hosted validation procedure](hosting.md#verify-a-hosted-org)
 
 The synthetic holdout measures designed behaviours, not production accuracy. It deliberately includes a slow incident that every strategy misses. Representative anonymized support data, retention/erasure policy, business identity rules, target-environment capacity testing and recovery drills remain deployment acceptance work.
