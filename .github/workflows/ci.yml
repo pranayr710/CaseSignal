@@ -13,7 +13,7 @@ jobs:
             separator: ";"
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -44,7 +44,7 @@ jobs:
       CASESIGNAL_ENABLE_REPLAY: "true"
       CASESIGNAL_BROWSER_URL: http://127.0.0.1:8096
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -86,7 +86,7 @@ jobs:
       security-events: write
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -115,7 +115,7 @@ jobs:
       CASESIGNAL_TEST_DB_USER: casesignal_test
       CASESIGNAL_TEST_DB_PASSWORD: integration-test-only-password
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
